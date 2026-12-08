@@ -1,6 +1,11 @@
 {
   "name": "@zdavison/matador-nest",
   "version": "4.2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zdavison/matador.git",
+    "directory": "packages/matador-nest"
+  },
   "description": "NestJS integration for Matador event processing library",
   "type": "module",
   "main": "./dist/index.cjs",

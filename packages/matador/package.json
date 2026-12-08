@@ -70,6 +70,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/meetsmore/matador.git"
+    "url": "git+https://github.com/zdavison/matador.git",
+    "directory": "packages/matador"
   }
 }
