@@ -58,6 +58,8 @@ jobs:
         run: npm config set provenance true
 
       - name: Publish packages
+        env:
+          GH_TOKEN: ${{ github.token }} # pubz uses the gh CLI to create the GitHub release
         run: bunx pubz --ci --version ${{ inputs.version }} --registry https://registry.npmjs.org
 
       - name: Get published version
