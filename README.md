@@ -242,7 +242,16 @@ const results = await matador.sendMany([
 ], { buffer: false });
 ```
 
-`sendMany` processes up to 32 events at once per call. Each result is fulfilled
+`sendMany` accepts any number of events. It keeps at most `concurrency` events
+in flight at the same time (default 32). Each event can fan out to one publish
+per subscriber. A `concurrency` that is not a positive integer throws
+`InvalidSendManyConcurrencyError`.
+
+```ts
+const results = await matador.sendMany(events, { concurrency: 8 });
+```
+
+Each result is fulfilled
 with the same `SendResult` as `send`, or rejected with that event's error. Fanout
 can partially succeed within an event. Set `buffer: false` when your application
 manages retries and needs failures returned without an in-memory retry.

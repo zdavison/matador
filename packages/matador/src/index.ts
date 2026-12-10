@@ -31,6 +31,7 @@ export type {
   EventData,
   EventKey,
   EventOptions,
+  SendManyOptions,
   EventStatic,
   Idempotency,
   Importance,
@@ -215,6 +216,7 @@ export {
   isUnknownQueueReferenceError,
   // Event validation errors
   InvalidEventError,
+  InvalidSendManyConcurrencyError,
   // Message processing errors
   MessageMaybePoisonedError,
   isMessageMaybePoisonedError,

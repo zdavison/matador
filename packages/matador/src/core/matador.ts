@@ -3,6 +3,7 @@ import type { Codec } from '../codec/index.js';
 import { JsonCodec } from '../codec/index.js';
 import {
   InvalidSchemaError,
+  InvalidSendManyConcurrencyError,
   NotStartedError,
   ShutdownInProgressError,
   SomeSendError,
@@ -26,13 +27,14 @@ import type {
   Event,
   EventClass,
   EventOptions,
+  SendManyOptions,
 } from '../types/index.js';
 import type { SendResult } from './fanout.js';
 import { FanoutEngine } from './fanout.js';
 import type { HandlersState, ShutdownConfig } from './shutdown.js';
 import { ShutdownManager } from './shutdown.js';
 
-const SEND_MANY_CONCURRENCY = 32;
+const DEFAULT_SEND_MANY_CONCURRENCY = 32;
 
 /**
  * Configuration for Matador.
@@ -357,34 +359,39 @@ export class Matador implements Dispatcher {
   }
 
   /**
-   * Sends events with up to 32 events in flight per call. Each uses the same
-   * fanout, buffering, and error behavior as send(). Results match input
-   * order, even when the broker confirms publishes out of order.
+   * Sends events with at most `options.concurrency` events in flight per call
+   * (default 32). Each uses the same fanout, buffering, and error behavior as
+   * send(). Results match input order, even when the broker confirms
+   * publishes out of order.
+   *
+   * @throws InvalidSendManyConcurrencyError if concurrency is not a positive integer
    */
   async sendMany(
     events: readonly Event[],
-    options?: EventOptions,
+    options?: SendManyOptions,
   ): Promise<PromiseSettledResult<SendResult>[]> {
+    const { concurrency = DEFAULT_SEND_MANY_CONCURRENCY, ...eventOptions } =
+      options ?? {};
+    if (!Number.isInteger(concurrency) || concurrency < 1) {
+      throw new InvalidSendManyConcurrencyError(concurrency);
+    }
     const results: PromiseSettledResult<SendResult>[] = new Array(
       events.length,
     );
     const entries = events.entries();
     await Promise.all(
-      Array.from(
-        { length: Math.min(events.length, SEND_MANY_CONCURRENCY) },
-        async () => {
-          for (const [index, event] of entries) {
-            try {
-              results[index] = {
-                status: 'fulfilled',
-                value: await this.send(event, options),
-              };
-            } catch (reason) {
-              results[index] = { status: 'rejected', reason };
-            }
+      Array.from({ length: Math.min(events.length, concurrency) }, async () => {
+        for (const [index, event] of entries) {
+          try {
+            results[index] = {
+              status: 'fulfilled',
+              value: await this.send(event, eventOptions),
+            };
+          } catch (reason) {
+            results[index] = { status: 'rejected', reason };
           }
-        },
-      ),
+        }
+      }),
     );
     return results;
   }

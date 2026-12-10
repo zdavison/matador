@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
-import { SomeSendError, TransportSendError } from '../errors/index.js';
+import {
+  InvalidSendManyConcurrencyError,
+  SomeSendError,
+  TransportSendError,
+} from '../errors/index.js';
 import type { MatadorSchema } from '../schema/index.js';
 import { TopologyBuilder } from '../topology/builder.js';
 import { LocalTransport, MultiTransport } from '../transport/index.js';
@@ -292,6 +296,72 @@ describe('Matador', () => {
         ),
       ).toBe(true);
       await expect(matador.sendMany([])).resolves.toEqual([]);
+    });
+
+    it('uses the concurrency option as the in-flight window', async () => {
+      const topology = TopologyBuilder.create()
+        .withNamespace('test')
+        .addQueue('events')
+        .build();
+      const subscriber = createSubscriber({
+        name: 'handle-user',
+        description: 'Handles user events',
+        callback: async () => {},
+      });
+      const pending: Array<() => void> = [];
+      transport.send = mock(
+        () =>
+          new Promise<string>((resolve) => {
+            pending.push(() => resolve(transport.name));
+          }),
+      );
+      matador = new Matador({
+        transport,
+        topology,
+        schema: { [UserCreatedEvent.key]: [UserCreatedEvent, [subscriber]] },
+      });
+      await matador.start();
+
+      const events = Array.from(
+        { length: 5 },
+        (_, userId) =>
+          new UserCreatedEvent({
+            userId: String(userId),
+            email: 'test@example.com',
+          }),
+      );
+      const results = matador.sendMany(events, { concurrency: 2 });
+      await Bun.sleep(0);
+      expect(transport.send).toHaveBeenCalledTimes(2);
+
+      pending.shift()?.();
+      await Bun.sleep(0);
+      expect(transport.send).toHaveBeenCalledTimes(3);
+
+      while (pending.length > 0) {
+        pending.shift()?.();
+        await Bun.sleep(0);
+      }
+      const settled = await results;
+      expect(transport.send).toHaveBeenCalledTimes(5);
+      expect(settled.every((result) => result.status === 'fulfilled')).toBe(
+        true,
+      );
+    });
+
+    it('rejects a concurrency that is not a positive integer', async () => {
+      const topology = TopologyBuilder.create()
+        .withNamespace('test')
+        .addQueue('events')
+        .build();
+      matador = new Matador({ transport, topology, schema: {} });
+      await matador.start();
+
+      for (const concurrency of [0, -1, 1.5, Number.NaN]) {
+        await expect(matador.sendMany([], { concurrency })).rejects.toThrow(
+          InvalidSendManyConcurrencyError,
+        );
+      }
     });
   });
 

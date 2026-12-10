@@ -404,6 +404,22 @@ export class InvalidEventError extends MatadorError {
   }
 }
 
+/**
+ * Thrown when sendMany() receives a concurrency that is not a positive integer.
+ */
+export class InvalidSendManyConcurrencyError extends MatadorError {
+  readonly description =
+    'The sendMany() concurrency option is not a positive integer. ' +
+    'ACTION: Set concurrency to an integer of 1 or more, ' +
+    'or omit it to use the default of 32.';
+
+  constructor(public readonly concurrency: number) {
+    super(
+      `Invalid sendMany concurrency: ${concurrency}. Concurrency must be a positive integer.`,
+    );
+  }
+}
+
 // ============================================================================
 // Message Processing Errors
 // ============================================================================
