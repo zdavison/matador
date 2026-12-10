@@ -152,7 +152,7 @@ export class TransportSendError extends MatadorError {
     '(1) Transport disconnected during send, ' +
     '(2) Network issues between application and broker, ' +
     '(3) Broker rejected the message (size, permissions, queue limits). ' +
-    'The message was NOT delivered and should be retried or logged.';
+    'Delivery was not confirmed. A retry can duplicate a message accepted before a timeout or disconnect.';
 
   constructor(
     public readonly queue: string,
@@ -401,6 +401,22 @@ export class InvalidEventError extends MatadorError {
     public readonly cause?: string,
   ) {
     super(`Invalid event: ${message}${cause ? `. Cause: ${cause}` : ''}`);
+  }
+}
+
+/**
+ * Thrown when sendMany() receives a concurrency that is not a positive integer.
+ */
+export class InvalidSendManyConcurrencyError extends MatadorError {
+  readonly description =
+    'The sendMany() concurrency option is not a positive integer. ' +
+    'ACTION: Set concurrency to an integer of 1 or more, ' +
+    'or omit it to use the default of 32.';
+
+  constructor(public readonly concurrency: number) {
+    super(
+      `Invalid sendMany concurrency: ${concurrency}. Concurrency must be a positive integer.`,
+    );
   }
 }
 

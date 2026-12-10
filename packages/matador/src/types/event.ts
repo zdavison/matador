@@ -85,6 +85,21 @@ export interface EventOptions {
 }
 
 /**
+ * Options for Matador.sendMany().
+ * Each event uses the EventOptions fields, the same as send().
+ */
+export interface SendManyOptions extends EventOptions {
+  /**
+   * Maximum number of events in flight at the same time.
+   * Each event can fan out to one publish per subscriber.
+   * Must be a positive integer.
+   *
+   * @default 32
+   */
+  readonly concurrency?: number | undefined;
+}
+
+/**
  * Abstract base class for creating Matador events.
  * Extend this class to define custom events.
  *

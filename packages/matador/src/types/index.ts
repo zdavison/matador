@@ -23,6 +23,7 @@ export type {
   EventData,
   EventKey,
   EventOptions,
+  SendManyOptions,
   EventStatic,
   JsonRecord,
 } from './event.js';
